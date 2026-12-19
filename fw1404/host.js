@@ -90,7 +90,7 @@
     lastPoll: 0,               /* ms timestamp of the last GET /cmd       */
     jb: {
       state: "idle", step: 0, total: 7, phase: "", ok: null, err: null,
-      steps: [], started: null, from: 1
+      steps: [], started: null, from: 1, model: null, pro_dmem: false
     }
   };
   window.__HOST = HOST;
@@ -246,6 +246,26 @@
     });
   }
 
+  /* Step 1 (stage 01) is wrapped so the console answers with a compact
+     summary instead of the whole RA tree: stringifying the full result in
+     the WebProcess can OOM on a PS4 Pro. The gates read the same fields. */
+  var STEP1_PRE = "(function(){var __st=(\n",
+      STEP1_POST = "\n);var __z=__st&&__st.Z;"
+        + "var __ra=__z&&(__z.RAref||(__z.I_phys&&__z.I_phys.RA));"
+        + "var __k=__ra&&__ra.KXW;"
+        + "var __ae=__k&&__k.after_evict;"
+        + "var __sr=window.__SR||null;"
+        + "return JSON.stringify({JLE:!!(__k&&__k.JLE===true),"
+        + "bad:__ae?__ae.bad:-1,"
+        + "sy_call:!!(__ae&&__ae.sy_call===true),"
+        + "verdict:__sr?__sr.VERDICT:null,"
+        + "uid:__st?__st.uid:null,"
+        + "FATAL:(__st&&__st.FATAL)||null,"
+        + "HALTED:(__st&&(__st.HALTED||(__z&&__z.HALTED)))||null,"
+        + "gate:!!(__z&&__z.F_GATE),"
+        + "alreadyPatched:!!(__ra&&__ra.KX&&__ra.KX.alreadyPatchedAll)});"
+        + "})()";
+
   function jbRun(from) {
     var jb = HOST.jb;
     var n = from;
@@ -272,6 +292,7 @@
       var loading = st.path ? loadStage(st.path) : Promise.resolve(st.lit);
       loading.then(function (sent) {
         sent = String(sent);
+        if (st.path === "stages/01_fire_bh.js") sent = STEP1_PRE + sent + STEP1_POST;
         feedAdd("log", "JB" + n + "-SEND  " + st.label + "  (" + sent.length + " B)");
         var mark = HOST.feed.length;
         var wait = waitForResult(mark, st.timeout);
@@ -295,7 +316,7 @@
           var gateShown = st.gates.length === 1 ? st.gates[0] : st.gates;
           jb.steps.push({
             n: n, label: st.label, ok: good, gate: gateShown,
-            res: String(res).slice(0, 400)
+            res: String(res).slice(0, 2000)
           });
           feedAdd("log", "JB" + n + "-" + (good ? "OK" : "GATE-FAILED") + "  " +
             st.label + "  gate " + pyRepr(gateShown) + " " +
@@ -304,7 +325,7 @@
             /* show the deepest unwrapped layer: a string result arrives
                double-JSON-encoded, and the escaped form is unreadable on a TV */
             var shown = String(cands[cands.length - 1]);
-            if (shown.length > 300) shown = shown.slice(0, 300) + "...";
+            if (shown.length > 1400) shown = shown.slice(0, 1400) + "...";
             fail("step " + n + " (" + st.label + "): the console's answer does not " +
               "contain " + pyRepr(gateShown) + " -- answer: " + shown +
               " -- stopping before the next step");
@@ -366,6 +387,14 @@
         "application/json");
       return;
     }
+    var model = window.__PS4_MODEL;
+    if (!model || !/^(pro|slim|fat)$/.test(model.id) || window.__MODEL_LOADER_STARTED !== true) {
+      reply(200, JSON.stringify({ ok: false, why: "Select Pro / Slim / Fat and press START LOADER first." }),
+        "application/json");
+      return;
+    }
+    jb.model = model.id;
+    jb.pro_dmem = /[?&]pro_dmem_manual=1(?:&|$)/.test(String(location.search || ""));
     var from = 1;
     var m = /[?&]from=(\d+)/.exec(String(url));
     if (m) from = Math.max(1, Math.min(JB_STAGES.length, parseInt(m[1], 10)));
@@ -377,6 +406,8 @@
     jb.steps = [];
     jb.started = hhmmss();
     jb.from = from;
+    feedAdd("log", "MODEL  " + model.label + " (manual) / foreign DMEM release "
+      + (jb.pro_dmem ? "REQUESTED (confirm on console)" : "off"));
     reply(200, JSON.stringify({ ok: true, state: "running", from: from, total: JB_STAGES.length }),
       "application/json");
     jbRun(from);
@@ -387,7 +418,8 @@
     var j = {
       state: jb.state, step: jb.step, total: jb.total, phase: jb.phase,
       ok: jb.ok, err: jb.err, steps: jb.steps.slice(), started: jb.started,
-      from: jb.from
+      from: jb.from, model: jb.model || (window.__PS4_MODEL && window.__PS4_MODEL.id) || null,
+      pro_dmem: !!jb.pro_dmem
     };
     var age = HOST.lastPoll ? Date.now() - HOST.lastPoll : null;
     j.page_alive = !!(age !== null && age < 32000);

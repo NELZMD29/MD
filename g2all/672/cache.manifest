@@ -1,0 +1,13 @@
+CACHE MANIFEST
+# rev 20261222-mohammed-ai-505-672
+
+CACHE:
+index.html
+../../store_ad.jpg
+../../style.css
+../goldhen_2.4b19.2.bin
+exp_loader.js
+jb.js
+
+NETWORK:
+*

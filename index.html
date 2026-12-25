@@ -21,13 +21,15 @@
 <div id="storeAd"><img src="store_ad.jpg" alt="MOHAMMED AI Store" onerror="this.style.display='none'"></div>
 <div id="wrap"><div id="state">MOHAMMED AI STORE &middot; loading...</div></div>
 <script>
-  // Auto-detect PS4 firmware: 14.04 goes to its dedicated 1404hen section
-  // (fw1404/), 14.00-14.02 to the afterglow section (fw1400/); each has a
-  // separate folder and cache. Everything else enters the proven
-  // multi-fw host (same flow as g2all).
+  // Auto-detect PS4 firmware: 14.05 goes to its dedicated section
+  // (fw1405/), 14.04 to the 1404hen section (fw1404/), 14.00-14.02 to
+  // the afterglow section (fw1400/); each has a separate folder and
+  // cache. Everything else enters the proven multi-fw host (g2all).
   var fwMatch = navigator.userAgent.match(/PlayStation 4[ /]([\d.]+)/i);
   var fwNum = fwMatch ? parseFloat(fwMatch[1]) : 0;
-  if (fwNum > 14.02 && fwNum <= 14.04) {
+  if (fwNum > 14.04 && fwNum <= 14.05) {
+    location.replace("fw1405/index.html" + location.search);
+  } else if (fwNum > 14.02 && fwNum <= 14.04) {
     location.replace("fw1404/index.html" + location.search);
   } else if (fwNum > 13.52 && fwNum <= 14.02) {
     location.replace("fw1400/index.html" + location.search);

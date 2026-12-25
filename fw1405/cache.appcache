@@ -1,0 +1,10 @@
+CACHE MANIFEST
+# build fw1405-md20261225
+# MOHAMMED AI STORE fw1405 section; each entry carries its sha256.
+index.html #9f29b67525dd1528e6ff2eb26df7588a12a5aab9cd0966b5c189e349d26d84a3
+f.ttf #2efdae542f366a838a5750fcfceba685e370e6fa70b5b0f86b3118ff9cf2abac
+goldhen.bin #5c7b538a208b511785b803f37e285a403fbc2995f71a67ea7cea9b0c95f417cd
+rpc_worker.js #0badb1dd9cfb81bc6f437d09421ce36eb61cabf8b3f5bc8b8590bb631a29252f
+../store_ad.jpg #b60ed29f0d1bbe6b76b5e66f19d80f5f1c9553f77e55f920d80f6bbeff484686
+NETWORK:
+*
